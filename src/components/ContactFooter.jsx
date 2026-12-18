@@ -1,13 +1,19 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Mail, Copy, Check, Send, MapPin, ArrowUpRight } from "lucide-react";
+import { Mail, Copy, Check, Send, MapPin, ArrowUpRight, LayoutDashboard, Loader2 } from "lucide-react";
 import { profile } from "../data/researcherData";
+import { isSupabaseConfigured } from "../lib/supabase";
+import { submitContactMessage } from "../services/supabaseApi";
 
 export default function ContactFooter() {
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedMode, setSubmittedMode] = useState(null); // "supabase" | "mailto" | null
+  const [submitError, setSubmitError] = useState("");
   const [formState, setFormState] = useState({
     name: "",
+    email: "",
     organization: "",
     topic: "Research Collaboration",
     message: "",
@@ -23,16 +29,43 @@ export default function ContactFooter() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitError("");
+
+    if (!isSupabaseConfigured) {
+      setSubmittedMode("mailto");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await submitContactMessage(formState);
+      setSubmittedMode("supabase");
+    } catch (err) {
+      setSubmitError(err.message || "Unable to send message right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resetForm = () => {
+    setSubmittedMode(null);
+    setSubmitError("");
+    setFormState({
+      name: "",
+      email: "",
+      organization: "",
+      topic: "Research Collaboration",
+      message: "",
+    });
   };
 
   const mailtoHref = `mailto:${profile.email}?subject=${encodeURIComponent(
     `[${formState.topic}] Inquiry from ${formState.name || "Website Visitor"}`
   )}&body=${encodeURIComponent(
-    `${formState.message}\n\n— ${formState.name}${
-      formState.organization ? ` (${formState.organization})` : ""
+    `${formState.message}\n\n— ${formState.name} (${formState.email})${
+      formState.organization ? ` · ${formState.organization}` : ""
     }`
   )}`;
 
@@ -105,7 +138,27 @@ export default function ContactFooter() {
               transition={{ duration: 0.45 }}
               className="lg:col-span-7 bg-[#FAF9F6] border border-[#E6E2DA] rounded-2xl p-6 sm:p-8"
             >
-              {submitted ? (
+              {submittedMode === "supabase" ? (
+                <div className="py-8 text-center space-y-4">
+                  <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto">
+                    <Check className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-serif text-2xl font-medium text-[#111827]">
+                    Inquiry Sent Successfully
+                  </h3>
+                  <p className="text-sm text-[#475569] max-w-md mx-auto">
+                    Thank you, <span className="font-semibold">{formState.name}</span>. Your
+                    message has been delivered to Dr. Okunloye&apos;s researcher dashboard inbox.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="px-4 py-2.5 rounded-xl border border-[#E6E2DA] bg-white text-sm font-medium text-[#334155] hover:text-[#111827] cursor-pointer"
+                  >
+                    Send Another Message
+                  </button>
+                </div>
+              ) : submittedMode === "mailto" ? (
                 <div className="py-8 text-center space-y-4">
                   <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto">
                     <Check className="w-6 h-6" />
@@ -114,9 +167,9 @@ export default function ContactFooter() {
                     Message Draft Ready
                   </h3>
                   <p className="text-sm text-[#475569] max-w-md mx-auto">
-                    Because this portfolio is a static site without a backend mail server,
-                    click below to send your prepared message directly through your email
-                    client to <span className="font-semibold">{profile.email}</span>.
+                    Supabase environment variables are not connected yet, so click below to
+                    send your prepared inquiry directly via your email client to{" "}
+                    <span className="font-semibold">{profile.email}</span>.
                   </p>
                   <div className="flex flex-wrap justify-center gap-3 pt-2">
                     <a
@@ -128,7 +181,7 @@ export default function ContactFooter() {
                     </a>
                     <button
                       type="button"
-                      onClick={() => setSubmitted(false)}
+                      onClick={() => setSubmittedMode(null)}
                       className="px-4 py-2.5 rounded-xl border border-[#E6E2DA] bg-white text-sm font-medium text-[#334155] cursor-pointer"
                     >
                       Edit Message
@@ -159,6 +212,28 @@ export default function ContactFooter() {
                     </div>
                     <div>
                       <label
+                        htmlFor="contact-email"
+                        className="block text-xs font-mono uppercase tracking-wider text-[#475569] mb-1.5"
+                      >
+                        Your Email
+                      </label>
+                      <input
+                        id="contact-email"
+                        type="email"
+                        required
+                        value={formState.email}
+                        onChange={(e) =>
+                          setFormState((s) => ({ ...s, email: e.target.value }))
+                        }
+                        placeholder="alex.morgan@university.edu"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E6E2DA] text-sm text-[#111827] focus:outline-none focus:border-[#8C1D24]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label
                         htmlFor="contact-org"
                         className="block text-xs font-mono uppercase tracking-wider text-[#475569] mb-1.5"
                       >
@@ -178,28 +253,28 @@ export default function ContactFooter() {
                         className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E6E2DA] text-sm text-[#111827] focus:outline-none focus:border-[#8C1D24]"
                       />
                     </div>
-                  </div>
 
-                  <div>
-                    <label
-                      htmlFor="contact-topic"
-                      className="block text-xs font-mono uppercase tracking-wider text-[#475569] mb-1.5"
-                    >
-                      Inquiry Focus
-                    </label>
-                    <select
-                      id="contact-topic"
-                      value={formState.topic}
-                      onChange={(e) =>
-                        setFormState((s) => ({ ...s, topic: e.target.value }))
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E6E2DA] text-sm text-[#111827] focus:outline-none focus:border-[#8C1D24]"
-                    >
-                      <option>Research Collaboration</option>
-                      <option>Academic Position / Postdoctoral Inquiry</option>
-                      <option>Speaking / Invited Lecture</option>
-                      <option>Audience &amp; Crisis Insights Consulting</option>
-                    </select>
+                    <div>
+                      <label
+                        htmlFor="contact-topic"
+                        className="block text-xs font-mono uppercase tracking-wider text-[#475569] mb-1.5"
+                      >
+                        Inquiry Focus
+                      </label>
+                      <select
+                        id="contact-topic"
+                        value={formState.topic}
+                        onChange={(e) =>
+                          setFormState((s) => ({ ...s, topic: e.target.value }))
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E6E2DA] text-sm text-[#111827] focus:outline-none focus:border-[#8C1D24]"
+                      >
+                        <option>Research Collaboration</option>
+                        <option>Academic Position / Postdoctoral Inquiry</option>
+                        <option>Speaking / Invited Lecture</option>
+                        <option>Audience &amp; Crisis Insights Consulting</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div>
@@ -222,12 +297,30 @@ export default function ContactFooter() {
                     />
                   </div>
 
+                  {submitError && (
+                    <p className="text-xs text-[#8C1D24] bg-[#8C1D24]/10 border border-[#8C1D24]/20 rounded-lg px-3 py-2">
+                      {submitError}
+                    </p>
+                  )}
+
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#111827] text-white text-sm font-medium hover:bg-[#8C1D24] transition-colors cursor-pointer"
+                    disabled={submitting}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#111827] text-white text-sm font-medium hover:bg-[#8C1D24] transition-colors cursor-pointer disabled:opacity-60"
                   >
-                    <Send className="w-4 h-4" />
-                    <span>Prepare Inquiry Email</span>
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Sending Inquiry...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        <span>
+                          {isSupabaseConfigured ? "Send Message" : "Prepare Inquiry Email"}
+                        </span>
+                      </>
+                    )}
                   </button>
                 </form>
               )}
@@ -244,13 +337,20 @@ export default function ContactFooter() {
             </span>{" "}
             · {profile.credentials}
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
             <a
               href={`mailto:${profile.email}`}
               className="hover:text-[#8C1D24] transition-colors"
             >
               {profile.email}
             </a>
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center gap-1.5 font-medium text-[#334155] hover:text-[#8C1D24] transition-colors"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>Researcher Dashboard</span>
+            </Link>
             <a href="#overview" className="hover:text-[#111827] transition-colors">
               Back to top ↑
             </a>

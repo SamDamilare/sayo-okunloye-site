@@ -1,57 +1,47 @@
-# Dr. Sayo Okunloye — Researcher Portfolio
+# Dr. Sayo Okunloye — Researcher Portfolio & Supabase Dashboard
 
-A modern academic and industry researcher portfolio built with **React**, **Vite**, **Tailwind CSS v4**, and **Framer Motion**.
+A modern academic and industry researcher portfolio built with **React**, **Vite**, **Tailwind CSS v4**, **Framer Motion**, and **Supabase**.
 
-## Tech Stack
+## Features
 
-- **React 19** + **Vite 6**
-- **Tailwind CSS v4** (`@tailwindcss/vite`)
-- **Framer Motion** (`framer-motion`)
-- **Lucide React** (`lucide-react`)
+- **Public Portfolio (`/`)**: Hero positioning, filterable Research Projects with interactive Study Brief modals, Publications with one-click APA citation copy, interactive Research Designs architecture, Biography & printable CV, and a live Contact form.
+- **Researcher Dashboard (`/dashboard`)**: Protected by **Supabase Auth**, providing:
+  - **Overview**: Live counts, domain/venue breakdowns, quick-add actions, and recent inquiries.
+  - **Research Projects Manager**: Create, edit, and delete projects stored in Supabase.
+  - **Publications Manager**: Create, edit, and delete peer-reviewed citations stored in Supabase.
+  - **Research Designs Manager**: Create, edit, and delete methodology modules stored in Supabase.
+  - **Messages Inbox**: View messages submitted from the public Contact form, mark read/unread, reply via email, or delete.
 
-## Project Structure
+## Connecting Your Supabase Backend
 
-```text
-public/
-  images/
-    portrait.png
-    project-weightloss.png
-    project-physicians.png
-    project-bigscience.png
-    project-nigeria.png
-src/
-  components/
-    Navbar.jsx
-    HeroSection.jsx
-    ResearchProjectsSection.jsx
-    PublicationsSection.jsx
-    ResearchDesignsSection.jsx
-    AboutCvSection.jsx
-    ContactFooter.jsx
-  data/
-    researcherData.js
-  App.jsx
-  index.css
-  main.jsx
-index.html
-vite.config.js
-package.json
-```
+1. **Install dependencies**:
+   ```bash
+   npm install
+   ```
 
-## Local Development
+2. **Create `.env` from `.env.example`**:
+   ```bash
+   cp .env.example .env
+   ```
+   Fill in your Supabase **Project URL** and **Anon Key** from **Project Settings → API**:
+   ```env
+   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+   ```
 
-```bash
-npm install
-npm run dev
-```
+3. **Create the tables, RLS policies, and seed data**:
+   - Open your Supabase Dashboard → **SQL Editor**.
+   - Paste and run the entire contents of `supabase/schema.sql`.
+   - This creates `research_projects`, `publications`, `research_designs`, and `contact_messages`, sets Row Level Security policies, and seeds the initial portfolio items.
 
-## Production Build
+4. **Create your Dashboard login account**:
+   - In Supabase Dashboard → **Authentication → Users**, click **Add user → Create new user** with your email and password.
+   - Sign in at `http://localhost:5173/dashboard`.
+
+## Local Development & Production Build
 
 ```bash
-npm run build
-npm run preview
+npm run dev      # Start Vite dev server
+npm run build    # Build production bundle to dist/
+npm run preview  # Preview production build
 ```
-
-## Optional: Adding a Full CV PDF
-
-Place your PDF at `public/cv.pdf` and link to `/cv.pdf` from `src/components/AboutCvSection.jsx` if you want a direct file download in addition to the built-in **Print / Save CV as PDF** view.

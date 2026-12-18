@@ -1,11 +1,20 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Compass, CheckCircle2 } from "lucide-react";
-import { researchDesigns } from "../data/researcherData";
+import { useSiteData } from "../context/SiteDataContext";
 
 export default function ResearchDesignsSection() {
-  const [selectedId, setSelectedId] = useState(researchDesigns[0].id);
+  const { designs: researchDesigns } = useSiteData();
+  const [selectedId, setSelectedId] = useState(researchDesigns[0]?.id || "");
+
+  useEffect(() => {
+    if (researchDesigns.length > 0 && !researchDesigns.some((d) => d.id === selectedId)) {
+      setSelectedId(researchDesigns[0].id);
+    }
+  }, [researchDesigns, selectedId]);
+
   const current = researchDesigns.find((d) => d.id === selectedId) || researchDesigns[0];
+  if (!current) return null;
 
   return (
     <section id="designs" className="py-16 lg:py-24 border-b border-[#E6E2DA] bg-white">

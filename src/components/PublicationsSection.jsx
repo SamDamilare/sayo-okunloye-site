@@ -1,18 +1,18 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookMarked, Check, Copy, Sparkles } from "lucide-react";
-import { publications, additionalVenues } from "../data/researcherData";
-
-const pubTypes = [
-  "All",
-  "Journal Article",
-  "Dissertation",
-  "Collaborative Research",
-];
+import { additionalVenues } from "../data/researcherData";
+import { useSiteData } from "../context/SiteDataContext";
 
 export default function PublicationsSection() {
+  const { publications } = useSiteData();
   const [filterType, setFilterType] = useState("All");
   const [copiedId, setCopiedId] = useState(null);
+
+  const pubTypes = useMemo(() => {
+    const unique = Array.from(new Set(publications.map((p) => p.type).filter(Boolean)));
+    return ["All", ...unique];
+  }, [publications]);
 
   const visiblePubs =
     filterType === "All"

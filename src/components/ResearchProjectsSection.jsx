@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight, FlaskConical, X, Layers, Target } from "lucide-react";
-import { researchProjects } from "../data/researcherData";
+import { useSiteData } from "../context/SiteDataContext";
 
 const categories = [
   "All",
@@ -35,8 +35,14 @@ function ProjectImage({ src, alt, title }) {
 }
 
 export default function ResearchProjectsSection() {
+  const { projects: researchProjects } = useSiteData();
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeProject, setActiveProject] = useState(null);
+
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(researchProjects.map((p) => p.category).filter(Boolean)));
+    return ["All", ...unique];
+  }, [researchProjects]);
 
   useEffect(() => {
     if (!activeProject) return;
@@ -119,7 +125,7 @@ export default function ResearchProjectsSection() {
 
                 <div className="p-5 sm:p-6 flex flex-col justify-between flex-1">
                   <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div className="flex flex-col items-start gap-1.5 mb-2.5">
                       <span className="text-[11px] font-mono uppercase tracking-wider text-[#0F5C6E] font-medium">
                         {project.category}
                       </span>
