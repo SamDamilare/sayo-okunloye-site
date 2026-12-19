@@ -11,22 +11,25 @@ import {
   LogOut,
   Lock,
   Database,
+  Newspaper,
   Loader2,
   ExternalLink,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { useSiteData } from "../context/SiteDataContext";
-import { fetchMessages } from "../services/supabaseApi";
+import { fetchDashboardArticles, fetchMessages } from "../services/supabaseApi";
 import OverviewTab from "../components/dashboard/OverviewTab";
 import ProjectsManager from "../components/dashboard/ProjectsManager";
 import PublicationsManager from "../components/dashboard/PublicationsManager";
 import DesignsManager from "../components/dashboard/DesignsManager";
 import MessagesInbox from "../components/dashboard/MessagesInbox";
+import ArticlesManager from "../components/dashboard/ArticlesManager";
 
 const tabs = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Research Projects", icon: FlaskConical },
   { id: "publications", label: "Publications", icon: BookOpen },
+  { id: "articles", label: "Articles", icon: Newspaper },
   { id: "designs", label: "Research Designs", icon: Compass },
   { id: "messages", label: "Messages", icon: Mail },
 ];
@@ -42,6 +45,7 @@ export default function DashboardPage() {
   const [signingIn, setSigningIn] = useState(false);
 
   const [messages, setMessages] = useState([]);
+  const [articles, setArticles] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadDashboardData = useCallback(async () => {
@@ -49,8 +53,14 @@ export default function DashboardPage() {
     setRefreshing(true);
     try {
       await refreshData();
-      const msgs = await fetchMessages();
-      setMessages(msgs);
+      const [messageResult, articleResult] = await Promise.allSettled([
+        fetchMessages(),
+        fetchDashboardArticles(),
+      ]);
+      if (messageResult.status === "fulfilled") setMessages(messageResult.value);
+      if (articleResult.status === "fulfilled") setArticles(articleResult.value);
+      if (messageResult.status === "rejected") console.error("Inbox load error:", messageResult.reason);
+      if (articleResult.status === "rejected") console.error("Article load error:", articleResult.reason);
     } catch (err) {
       console.error("Dashboard load error:", err);
     } finally {
@@ -143,7 +153,7 @@ export default function DashboardPage() {
               <code className="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-[#E6E2DA]">VITE_SUPABASE_ANON_KEY</code>.
             </li>
             <li>
-              Run <code className="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-[#E6E2DA]">supabase/schema.sql</code> inside your Supabase Dashboard → SQL Editor to create all 4 tables and RLS policies.
+              Run <code className="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-[#E6E2DA]">supabase/schema.sql</code> inside your Supabase Dashboard → SQL Editor to create all 5 tables and RLS policies.
             </li>
             <li>
               In Supabase → Authentication → Users, click <strong>Add User</strong> to create your researcher login email &amp; password, then restart <code className="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-[#E6E2DA]">npm run dev</code>.
@@ -256,7 +266,7 @@ export default function DashboardPage() {
 
   // 4. Authenticated Researcher Dashboard
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#111827] flex flex-col">
+    <div className="dashboard-shell min-h-screen bg-[#FAF9F6] text-[#111827] flex flex-col">
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E6E2DA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -346,6 +356,7 @@ export default function DashboardPage() {
             projects={projects}
             publications={publications}
             designs={designs}
+            articles={articles}
             messages={messages}
             onNavigateTab={setActiveTab}
           />
@@ -358,6 +369,9 @@ export default function DashboardPage() {
             publications={publications}
             onChanged={loadDashboardData}
           />
+        )}
+        {activeTab === "articles" && (
+          <ArticlesManager articles={articles} onChanged={loadDashboardData} />
         )}
         {activeTab === "designs" && (
           <DesignsManager designs={designs} onChanged={loadDashboardData} />

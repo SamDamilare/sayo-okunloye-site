@@ -9,6 +9,7 @@ import {
   fetchProjects,
   fetchPublications,
   fetchDesigns,
+  fetchArticles,
 } from "../services/supabaseApi";
 
 const SiteDataContext = createContext(null);
@@ -17,6 +18,7 @@ export function SiteDataProvider({ children }) {
   const [projects, setProjects] = useState(fallbackProjects);
   const [publications, setPublications] = useState(fallbackPublications);
   const [designs, setDesigns] = useState(fallbackDesigns);
+  const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [dataSource, setDataSource] = useState(
     isSupabaseConfigured ? "supabase" : "local-fallback"
@@ -28,6 +30,7 @@ export function SiteDataProvider({ children }) {
       setProjects(fallbackProjects);
       setPublications(fallbackPublications);
       setDesigns(fallbackDesigns);
+      setArticles([]);
       setDataSource("local-fallback");
       setLoading(false);
       return;
@@ -35,24 +38,30 @@ export function SiteDataProvider({ children }) {
 
     setLoading(true);
     setError(null);
-    try {
-      const [projData, pubData, designData] = await Promise.all([
-        fetchProjects(),
-        fetchPublications(),
-        fetchDesigns(),
-      ]);
+    const results = await Promise.allSettled([
+      fetchProjects(),
+      fetchPublications(),
+      fetchDesigns(),
+      fetchArticles(),
+    ]);
+    const setters = [setProjects, setPublications, setDesigns, setArticles];
+    let firstError = null;
 
-      setProjects(projData);
-      setPublications(pubData);
-      setDesigns(designData);
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled") {
+        setters[index](result.value);
+      } else if (!firstError) {
+        firstError = result.reason;
+      }
+    });
+
+    if (firstError) {
+      setError(firstError.message || "Some live portfolio content could not be loaded.");
+      setDataSource("partial");
+    } else {
       setDataSource("supabase");
-    } catch (err) {
-      console.error("Failed to fetch data from Supabase, using fallback:", err);
-      setError(err.message || "Unable to load live Supabase data.");
-      setDataSource("local-fallback");
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -65,6 +74,7 @@ export function SiteDataProvider({ children }) {
         projects,
         publications,
         designs,
+        articles,
         loading,
         dataSource,
         error,

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import { SiteDataProvider } from "./context/SiteDataContext";
@@ -9,9 +9,11 @@ import PublicationsSection from "./components/PublicationsSection";
 import ResearchDesignsSection from "./components/ResearchDesignsSection";
 import AboutCvSection from "./components/AboutCvSection";
 import ContactFooter from "./components/ContactFooter";
-import DashboardPage from "./pages/DashboardPage";
+import ArticlesSection from "./components/ArticlesSection";
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const ArticlePage = lazy(() => import("./pages/ArticlePage"));
 
-const sectionIds = ["overview", "research", "publications", "designs", "about-cv", "contact"];
+const sectionIds = ["overview", "research", "publications", "articles", "designs", "about-cv", "contact"];
 
 function PublicPortfolioPage() {
   const [activeSection, setActiveSection] = useState("overview");
@@ -42,12 +44,13 @@ function PublicPortfolioPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#111827]">
+    <div className="portfolio-shell min-h-screen flex flex-col bg-paper text-ink">
       <Navbar activeSection={activeSection} />
       <main className="flex-1">
         <HeroSection />
         <ResearchProjectsSection />
         <PublicationsSection />
+        <ArticlesSection />
         <ResearchDesignsSection />
         <AboutCvSection />
       </main>
@@ -61,11 +64,14 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <SiteDataProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<PublicPortfolioPage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="*" element={<PublicPortfolioPage />} />
-          </Routes>
+          <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-paper text-sm text-muted">Loading page…</main>}>
+            <Routes>
+              <Route path="/" element={<PublicPortfolioPage />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/articles/:slug" element={<ArticlePage />} />
+              <Route path="*" element={<PublicPortfolioPage />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </SiteDataProvider>
     </MotionConfig>

@@ -79,6 +79,57 @@ function mapDesignRow(row) {
   };
 }
 
+function mapArticleRow(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    excerpt: row.excerpt || "",
+    body: row.body || "",
+    category: row.category || "Research Notes",
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    coverImage: row.cover_image_url || "",
+    isPublished: Boolean(row.is_published),
+    publishedAt: row.published_at || null,
+    createdAt: row.created_at,
+  };
+}
+
+function normalizeSlug(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 200);
+}
+
+function articlePayload(input) {
+  const title = String(input.title || "").trim();
+  const slug = normalizeSlug(input.slug || title);
+  const excerpt = String(input.excerpt || "").trim();
+  const body = String(input.body || "").trim();
+  if (!title || !slug || !excerpt || !body) {
+    throw new Error("Title, URL slug, summary, and article body are required.");
+  }
+  if (title.length > 180 || slug.length > 200 || excerpt.length > 500 || body.length > 50000) {
+    throw new Error("Please shorten the title, URL slug, summary, or body to fit the field limits.");
+  }
+  return {
+    title,
+    slug,
+    excerpt,
+    body,
+    category: String(input.category || "Research Notes").trim().slice(0, 80),
+    tags: normalizeTagList(input.tags).slice(0, 12),
+    cover_image_url: String(input.coverImage || "").trim().slice(0, 1000),
+    is_published: Boolean(input.isPublished),
+    published_at: input.isPublished ? new Date().toISOString() : null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
 function mapMessageRow(row) {
   return {
     id: row.id,
@@ -124,6 +175,27 @@ export async function fetchDesigns() {
     .order("number", { ascending: true });
   if (error) throw error;
   return (data || []).map(mapDesignRow);
+}
+
+export async function fetchArticles() {
+  const client = ensureClient();
+  const { data, error } = await client
+    .from("articles")
+    .select("id,title,slug,excerpt,body,category,tags,cover_image_url,is_published,published_at,created_at")
+    .eq("is_published", true)
+    .order("published_at", { ascending: false });
+  if (error) throw error;
+  return (data || []).map(mapArticleRow);
+}
+
+export async function fetchDashboardArticles() {
+  const client = ensureClient();
+  const { data, error } = await client
+    .from("articles")
+    .select("id,title,slug,excerpt,body,category,tags,cover_image_url,is_published,published_at,created_at")
+    .order("updated_at", { ascending: false });
+  if (error) throw error;
+  return (data || []).map(mapArticleRow);
 }
 
 // Research Projects Mutations (Authenticated)
@@ -291,6 +363,38 @@ export async function updateDesign(id, input) {
 export async function deleteDesign(id) {
   const client = ensureClient();
   const { error } = await client.from("research_designs").delete().eq("id", id);
+  if (error) throw error;
+}
+
+// Articles (public reads are restricted to published entries by RLS)
+export async function createArticle(input) {
+  const client = ensureClient();
+  const payload = articlePayload(input);
+  const { data, error } = await client
+    .from("articles")
+    .insert({ id: slugId("article", payload.slug), ...payload })
+    .select("id,title,slug,excerpt,body,category,tags,cover_image_url,is_published,published_at,created_at")
+    .single();
+  if (error) throw error;
+  return mapArticleRow(data);
+}
+
+export async function updateArticle(id, input) {
+  const client = ensureClient();
+  const payload = articlePayload(input);
+  const { data, error } = await client
+    .from("articles")
+    .update(payload)
+    .eq("id", id)
+    .select("id,title,slug,excerpt,body,category,tags,cover_image_url,is_published,published_at,created_at")
+    .single();
+  if (error) throw error;
+  return mapArticleRow(data);
+}
+
+export async function deleteArticle(id) {
+  const client = ensureClient();
+  const { error } = await client.from("articles").delete().eq("id", id);
   if (error) throw error;
 }
 

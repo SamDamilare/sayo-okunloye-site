@@ -44,7 +44,23 @@ create table if not exists public.research_designs (
   created_at timestamptz not null default now()
 );
 
--- 4. Contact Messages table (submitted from public Contact form, viewed in Dashboard)
+-- 4. Articles table (public visitors can only read published entries)
+create table if not exists public.articles (
+  id text primary key,
+  title text not null check (char_length(title) between 1 and 180),
+  slug text not null unique check (char_length(slug) between 1 and 200),
+  excerpt text not null default '' check (char_length(excerpt) <= 500),
+  body text not null default '',
+  category text not null default 'Research Notes',
+  tags text[] not null default '{}',
+  cover_image_url text not null default '',
+  is_published boolean not null default false,
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 5. Contact Messages table (submitted from public Contact form, viewed in Dashboard)
 create table if not exists public.contact_messages (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -60,7 +76,14 @@ create table if not exists public.contact_messages (
 alter table public.research_projects enable row level security;
 alter table public.publications enable row level security;
 alter table public.research_designs enable row level security;
+alter table public.articles enable row level security;
 alter table public.contact_messages enable row level security;
+
+grant select on public.research_projects, public.publications, public.research_designs, public.articles to anon, authenticated;
+grant insert, update, delete on public.research_projects, public.publications, public.research_designs to authenticated;
+grant insert, update, delete on public.articles to authenticated;
+grant insert on public.contact_messages to anon, authenticated;
+grant select, update, delete on public.contact_messages to authenticated;
 
 -- Public read access for portfolio content
 drop policy if exists "Public can read projects" on public.research_projects;
@@ -98,6 +121,37 @@ create policy "Authenticated users can manage research designs"
   to authenticated
   using (true)
   with check (true);
+
+drop policy if exists "Public can read published articles" on public.articles;
+create policy "Public can read published articles"
+  on public.articles for select
+  to anon
+  using (is_published = true);
+
+drop policy if exists "Authenticated users can read all articles" on public.articles;
+create policy "Authenticated users can read all articles"
+  on public.articles for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Authenticated users can insert articles" on public.articles;
+create policy "Authenticated users can insert articles"
+  on public.articles for insert
+  to authenticated
+  with check (true);
+
+drop policy if exists "Authenticated users can update articles" on public.articles;
+create policy "Authenticated users can update articles"
+  on public.articles for update
+  to authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "Authenticated users can delete articles" on public.articles;
+create policy "Authenticated users can delete articles"
+  on public.articles for delete
+  to authenticated
+  using (true);
 
 -- Contact messages: public visitors can submit (INSERT), only authenticated researcher can read/update/delete
 drop policy if exists "Public can send contact messages" on public.contact_messages;

@@ -6,12 +6,14 @@ import {
   Plus,
   ArrowRight,
   Database,
+  Newspaper,
 } from "lucide-react";
 
 export default function OverviewTab({
   projects,
   publications,
   designs,
+  articles,
   messages,
   onNavigateTab,
 }) {
@@ -53,6 +55,14 @@ export default function OverviewTab({
       icon: Compass,
       accent: "text-[#111827] bg-[#111827]/10",
       tab: "designs",
+    },
+    {
+      label: "Articles",
+      value: articles.length,
+      sub: "Drafts and published writing",
+      icon: Newspaper,
+      accent: "text-[#8C1D24] bg-[#8C1D24]/10",
+      tab: "articles",
     },
     {
       label: "Messages Inbox",
@@ -110,11 +120,19 @@ export default function OverviewTab({
             <Plus className="w-3.5 h-3.5" />
             <span>Add Design</span>
           </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab("articles")}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E6E2DA] bg-white text-[#111827] text-xs font-medium hover:border-[#8C1D24] cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Write Article</span>
+          </button>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {kpis.map((card) => {
           const Icon = card.icon;
           return (
